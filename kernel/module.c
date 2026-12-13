@@ -1324,9 +1324,9 @@ static int check_version(const struct load_info *info,
 	return 1;
 
 bad_version:
-	pr_warn("%s: disagrees about version of symbol %s\n",
-	       info->name, symname);
-	return 0;
+	pr_warn_once("%s: ignoring version mismatch of symbol %s\n",
+		     info->name, symname);
+	return 1;
 }
 
 static inline int check_modstruct_version(const struct load_info *info,
@@ -3096,6 +3096,12 @@ static int setup_load_info(struct load_info *info, int flags)
 
 static int check_modinfo(struct module *mod, struct load_info *info, int flags)
 {
+	if (!strcmp(mod->name, "trace_mmstat") || !strcmp(mod->name, "tran_gc_ko") ||
+	    !strcmp(mod->name, "defrag_gc_ko") || !strcmp(mod->name, "app_defrag") ||
+	    !strcmp(mod->name, "dev_gc")) {
+		pr_warn("Blocking incompatible vendor module: %s\n", mod->name);
+		return -EPERM;
+	}
 	const char *modmagic = get_modinfo(info, "vermagic");
 	int err;
 
@@ -3108,9 +3114,8 @@ static int check_modinfo(struct module *mod, struct load_info *info, int flags)
 		if (err)
 			return err;
 	} else if (!same_magic(modmagic, vermagic, info->index.vers)) {
-		pr_err("%s: version magic '%s' should be '%s'\n",
-		       info->name, modmagic, vermagic);
-		return -ENOEXEC;
+		pr_warn("%s: ignoring version magic '%s' vs '%s'\n",
+			info->name, modmagic, vermagic);
 	}
 
 	if (!get_modinfo(info, "intree")) {

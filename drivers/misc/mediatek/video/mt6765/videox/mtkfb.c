@@ -2208,6 +2208,8 @@ static int _parse_tag_videolfb(void)
 	return -1;
 
 found:
+	if (vramsize < 0x01050000)
+		vramsize = 0x01050000;
 	is_videofb_parse_done = 1;
 	DISPCHECK("[DT][videolfb] islcmfound = %d\n",
 		islcmconnected);

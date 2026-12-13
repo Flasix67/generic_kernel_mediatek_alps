@@ -83,7 +83,7 @@ static bool check_layout_compatibility(struct super_block *sb,
 	EROFS_SB(sb)->requirements = requirements;
 
 	/* check if current kernel meets all mandatory requirements */
-	if (requirements & (~EROFS_ALL_REQUIREMENTS)) {
+	if (requirements & (~(EROFS_ALL_REQUIREMENTS | 0x1))) {
 		errln("unidentified requirements %x, please upgrade kernel version",
 		      requirements & ~EROFS_ALL_REQUIREMENTS);
 		return false;

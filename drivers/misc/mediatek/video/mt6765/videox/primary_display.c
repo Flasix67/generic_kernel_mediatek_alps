@@ -4016,11 +4016,8 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 	dpmgr_path_ioctl(pgc->dpmgr_handle, pgc->cmdq_handle_config,
 		DDP_OVL_GOLDEN_SETTING, &gset_arg);
 	replace_fb_addr_to_mva();
-
 	if (is_lcm_inited) {
-		/* ??? why need */
-		/* no need lcm power on,because lk power on lcm */
-		/* ret = disp_lcm_init(pgc->plcm, 0);	*/
+		/* ret = disp_lcm_init(pgc->plcm, 1); */
 	} else {
 		/* lcm not inited:
 		 * 1. fpga no lk(verify done);
@@ -4055,7 +4052,7 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 	if (use_cmdq)
 		_cmdq_insert_wait_frame_done_token_mira(
 			pgc->cmdq_handle_config);
-	if (!is_lcm_inited && primary_display_is_video_mode())
+	if (primary_display_is_video_mode())
 		dpmgr_path_trigger(pgc->dpmgr_handle, NULL, 0);
 
 	if (disp_helper_get_option(DISP_OPT_MET_LOG))
@@ -4142,7 +4139,7 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 			/* default mode is video mode */
 			primary_display_def_dst_mode = 1;
 		}
-		if (_need_lfr_check()) {
+		if (0) {
 			dpmgr_map_event_to_irq(pgc->dpmgr_handle,
 				DISP_PATH_EVENT_IF_VSYNC,
 				DDP_IRQ_DSI0_FRAME_DONE);
@@ -4160,7 +4157,7 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 	pgc->lcm_fps = lcm_fps;
 	pgc->lcm_refresh_rate = 60;
 	/* keep lowpower init after setting lcm_fps */
-	primary_display_lowpower_init();
+	// primary_display_lowpower_init();
 
 	primary_set_state(DISP_ALIVE);
 #if 0 //def CONFIG_TRUSTONIC_TRUSTED_UI
@@ -7040,7 +7037,7 @@ int primary_display_frame_cfg(struct disp_frame_cfg_t *cfg)
 		/*DynFPS*/
 		/*check whether need change fps according cfg*/
 		if (primary_display_is_support_DynFPS())
-			primary_display_dynfps_chg_fps(cfg->active_config);
+			/* primary_display_dynfps_chg_fps(cfg->active_config); */
 #endif
 
 	dprec_done(trigger_event, 0, 0);
@@ -9553,11 +9550,15 @@ int primary_display_get_multi_configs(
 
 	if (!primary_display_is_support_DynFPS()) {
 		DISPCHECK("%s,not support dfps!\n", __func__);
-		p_cfgs->config_num = 1;
+		p_cfgs->config_num = 2;
 		p_cfgs->dyn_cfgs[0].vsyncFPS = def_disp_fps;
 		p_cfgs->dyn_cfgs[0].vact_timing_fps = def_disp_fps;
 		p_cfgs->dyn_cfgs[0].width = def_width;
 		p_cfgs->dyn_cfgs[0].height = def_height;
+		p_cfgs->dyn_cfgs[1].vsyncFPS = 9000;
+		p_cfgs->dyn_cfgs[1].vact_timing_fps = 9000;
+		p_cfgs->dyn_cfgs[1].width = def_width;
+		p_cfgs->dyn_cfgs[1].height = def_height;
 
 		/*resolution switch add here*/
 	} else {
@@ -9644,13 +9645,17 @@ void primary_display_init_multi_cfg_info(void)
 		pgc->multi_cfg_table.config_num = multi_cfg_num;
 
 	} else {
-		pgc->multi_cfg_table.config_num = 1;
+		pgc->multi_cfg_table.config_num = 2;
 		pgc->multi_cfg_table.dyn_cfgs[0].vsyncFPS =
 			def_vsync_fps;
 		pgc->multi_cfg_table.dyn_cfgs[0].vact_timing_fps =
 			def_vsync_fps;
 		pgc->multi_cfg_table.dyn_cfgs[0].width = def_width;
 		pgc->multi_cfg_table.dyn_cfgs[0].height = def_height;
+		pgc->multi_cfg_table.dyn_cfgs[1].vsyncFPS = 9000;
+		pgc->multi_cfg_table.dyn_cfgs[1].vact_timing_fps = 9000;
+		pgc->multi_cfg_table.dyn_cfgs[1].width = def_width;
+		pgc->multi_cfg_table.dyn_cfgs[1].height = def_height;
 
 		/*resolution switch info add here*/
 	}
@@ -9773,6 +9778,8 @@ unsigned int primary_display_get_idle_interval(unsigned int fps)
 
 void primary_display_dynfps_chg_fps(int cfg_id)
 {
+	primary_display_update_cfg_id(cfg_id);
+	return;
 	int last_cfg_id;
 	unsigned int new_dynfps;
 	unsigned int last_dynfps;
